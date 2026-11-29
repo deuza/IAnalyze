@@ -1711,6 +1711,66 @@ verifier "T101 conditions: unused ones are the three of the documentation" \
 joindre sortie-t101
 joindre journal-t101 5
 
+titre "T102: isolated dots between the moves"
+# Some exports separate the two moves of a number with a dot alone,
+# "1.e4 . c6", and write the moves with their square of departure,
+# "Nb1c3". python-chess skips the dot, and reads the same game without it:
+# the check of the notation accepts it between spaces, and refuses it
+# glued to a move or to a number, or doubled, as any other sign. The game
+# is a real one, found in such an export.
+cat > t-points.pgn <<'EOF'
+[Event "?"]
+[Site "?"]
+[Result "1-0"]
+
+1.e4 . c6   2.d4 . d5   3.Nb1c3 . e6   4.Ng1f3 . Nb8d7   5.Bf1d3 . dxe4   6.Bd3xe4 . Ng8f6   7.O-O . Bf8e7   8.a4 . O-O   9.Qd1e2 . Nf6xe4   10.Nc3xe4 . Nd7f6   11.Ne4xf6 . Be7xf6   12.Rf1d1 . Qd8e7   13.c3 . g6   14.Bc1h6 . Bf6g7   15.Bh6f4 . Qe7d8   16.Nf3e5 . Qd8d5   17.c4 . Qd5d8   18.c5 . Qd8e7   19.h3 . Rf8d8   20.b4 . Bc8d7   21.Ra1c1 . Bd7e8   22.Qe2e3 . Rd8d5   23.Rd1d2 . a6   24.Ne5c4 . Ra8d8   25.Bf4h6 . Bg7xh6   26.Qe3xh6 . Qe7f6   27.Nc4d6 . Rd8d7   28.Nd6xe8 . Qf6h8   29.Ne8d6 . Rd5xd4   30.Qh6e3 . Rd4xd2   31.Qe3xd2 . Qh8f6   32.b5 . cxb5   33.axb5 . axb5   34.Nd6e8 . Qf6d8   35.Ne8f6 . Qd8xf6   36.Qd2xd7 1-0
+EOF
+lancer t-points.pgn $O
+egal "T102 exit code" 0 "$RC"
+# The archive holds the PGN as given, dots included, as it does for any
+# other PGN whose tags it does not fill in.
+extraire '*/game.pgn'
+verifier "T102 game.pgn is the PGN as given" cmp -s t-points.pgn extrait
+# The checker reads that archive: the same game without the dots, as an
+# LLM would return it, has the same main line.
+sed 's/ \. / /g' t-points.pgn > t-points-propre.pgn
+"$PYVENV" "$DEPOT/verify-analysis.py" "$ARCH" t-points-propre.pgn \
+    --prompt-only > sortie-t102v 2> journal-t102v
+verifier "T102 checker: main line identical to the original, 71 plies" \
+    contient sortie-t102v "main line identical to the original game (71 plies)"
+joindre sortie-t102v 12
+SCRIPT="$SCRIPT" "$PYVENV" - > sortie-t102 2> journal-t102 <<'EOF'
+import importlib.util
+import os
+
+spec = importlib.util.spec_from_file_location("cp", os.environ["SCRIPT"])
+cp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cp)
+TETE = '[Event "t"]\n[Site "?"]\n[White "a"]\n[Black "b"]\n[Result "*"]\n\n'
+for corps in ("1.e4 . c6 *", "1.e4 c6 . *", "1.e4 .c6 *", "1.e4. c6 *",
+              "1.e4 c6. *", "1.e4 .. c6 *", "1.e4 ... c6 *",
+              "1.e4 {a . b} c6 *"):
+    try:
+        cp.controler_lexique(TETE + corps + "\n")
+        print(repr(corps), "accepted")
+    except SystemExit:
+        print(repr(corps), "refused")
+EOF
+cat > attendu-t102 <<'EOF'
+'1.e4 . c6 *' accepted
+'1.e4 c6 . *' accepted
+'1.e4 .c6 *' refused
+'1.e4. c6 *' refused
+'1.e4 c6. *' refused
+'1.e4 .. c6 *' refused
+'1.e4 ... c6 *' refused
+'1.e4 {a . b} c6 *' accepted
+EOF
+verifier "T102 the dot alone accepted, glued or doubled refused" \
+    cmp -s attendu-t102 sortie-t102
+joindre sortie-t102
+joindre journal-t102 5
+
 # --- Null move and explorer -------------------------------------------------
 
 titre "T56: null move, simulated explorer"

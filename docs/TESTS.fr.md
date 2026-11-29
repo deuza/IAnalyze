@@ -201,6 +201,7 @@ Les lancements sur pseudo-terminal passent par un pilote qui les arrête au bout
 | T99 | Export, HTTP 429 | sur un serveur simulé : l'export refusé par un 429 ajoute le conseil d'attendre une minute, un 404 garde son message simple |
 | T100 | PGN à nombreuses erreurs | un PGN de deux mille variantes illégales est refusé par un message court : les cinq premières erreurs citées, chacune bornée, les autres comptées ; une erreur seule garde son message, une longue est coupée |
 | T101 | Conditions des modèles | les conditions du script qu'aucun modèle du dépôt n'emploie sont exactement les trois que la documentation garde pour les modèles personnels, `STOCKFISH`, `MASTERS_DATABASE` et `RATING_DECLARED` ; aucun modèle ne nomme une condition que le script ne connaît pas |
+| T102 | Points entre les coups | une vraie partie dont les coups sont séparés par un point seul, `1.e4 . c6`, écrits avec la case de départ, `Nb1c3` : elle est analysée, l'archive la garde telle quelle et le vérificateur retrouve sa ligne principale, 71 demi-coups ; le point seul est admis, collé, doublé ou en `...` il est refusé, dans un commentaire il est ignoré |
 | M1 | Collecte, noms | nom de PGN accentué, chemin de sortie avec espace et accent |
 | M2 | Collecte complète | l'italienne analysée en entier, moteur seul, sans processus du moteur laissé derrière, trouvé par son nom même au-delà des 15 caractères que garde Linux, ou par le nom du lien par lequel T55 le lance |
 

@@ -10,9 +10,9 @@ and the project applies [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Tests T99 (the export of a game refused with HTTP 429, on a simulated
-  server), T100 (the refusal of a PGN with many errors) and T101 (the
-  conditions of the prompt templates). T54 now covers the `/game/`
-  addresses.
+  server), T100 (the refusal of a PGN with many errors), T101 (the
+  conditions of the prompt templates) and T102 (the dots between the
+  moves). T54 now covers the `/game/` addresses.
 
 ### Changed
 
@@ -25,6 +25,12 @@ and the project applies [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A game whose moves are separated by a dot alone, `1.e4 . c6`, as some
+  exports write them, was refused: the check of the notation did not know
+  the dot. python-chess skips it and reads the same game without it, so
+  the dot is accepted between spaces. Glued to a move or to a number, or
+  doubled, it is still refused. The archive keeps the PGN as it was
+  given.
 - The address `https://lichess.org/game/<identifier>`, the form that
   Lichess writes in the Site tag of its games, was refused as an unknown
   address. It is accepted, followed or not by `/white` or `/black`, which

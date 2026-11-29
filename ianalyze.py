@@ -1266,7 +1266,11 @@ def controler_lexique(texte_pgn: str) -> None:
 
     Accepted outside the comments: the tags, the move numbers, the moves
     in English notation, the NAGs, the annotation symbols, the variation
-    parentheses and the result. A tag is accepted where python-chess reads
+    parentheses and the result. A dot is accepted when it stands alone,
+    between spaces: some exports separate the two moves of a number with
+    one, "1.e4 . c6". python-chess skips it, and the game it reads is the
+    same without it. A dot glued to a move or to a number stays refused,
+    as does any other sign. A tag is accepted where python-chess reads
     it: alone on its line, the bracket in the first column, before the
     moves of its game. Anywhere else, a line that starts with a bracket
     would be skipped or read as moves, without a word: it is refused.
@@ -1327,6 +1331,13 @@ def controler_lexique(texte_pgn: str) -> None:
                     "[Name \"value\"] alone on its line: python-chess would "
                     "skip it, together with what it carries." % ligne)
             i = fin
+            contenu = True
+        elif (c == "." and (i == 0 or texte_pgn[i - 1].isspace())
+              and (i + 1 == n or texte_pgn[i + 1].isspace())):
+            # A dot alone between two spaces: a separator, not a move.
+            i += 1
+            debut_de_ligne = False
+            zone_balises = False
             contenu = True
         elif c == "(":
             profondeur += 1

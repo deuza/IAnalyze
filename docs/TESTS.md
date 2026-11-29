@@ -199,6 +199,7 @@ The runs on a pseudo-terminal go through a driver that stops them after 300 seco
 | T99 | Export, HTTP 429 | on a simulated server: the export refused with a 429 adds the advice to wait a minute, a 404 keeps its plain message |
 | T100 | PGN with many errors | a PGN with two thousand illegal variations is refused with a short message: the first five errors quoted, each one bounded, the others counted; a single error keeps its message, a long one is cut |
 | T101 | Template conditions | the conditions of the script that no template of the repository uses are exactly the three that the documentation keeps for personal templates, `STOCKFISH`, `MASTERS_DATABASE` and `RATING_DECLARED`; no template names a condition the script does not know |
+| T102 | Dots between the moves | a real game whose moves are separated by a dot alone, `1.e4 . c6`, written with the square of departure, `Nb1c3`: it is analyzed, the archive keeps it as given and the checker finds its main line, 71 plies; the dot alone is accepted, glued, doubled or in `...` it is refused, in a comment it is ignored |
 | M1 | Collection, names | accented PGN name, output path with a space and an accent |
 | M2 | Full collection | the Italian analyzed whole, engine only, without an engine process left behind, found by its name even beyond the 15 characters that Linux keeps, or by the name of the link through which T55 starts it |
 
