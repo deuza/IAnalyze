@@ -157,7 +157,7 @@ SOURCE designates the game in three ways: a PGN file, the address of a Lichess g
 
 **A URL** must target lichess.org and carry the identifier at the head of the path.
 
-The identifier is the string of 8 characters that follows `lichess.org/` in the address of the game. The forms `/<id>/black`, `/embed/game/<id>`, `/embed/<id>` and `/game/export/<id>` are accepted.
+The identifier is the string of 8 characters that follows `lichess.org/` in the address of the game. The forms `/<id>/black`, `/game/<id>`, `/embed/game/<id>`, `/embed/<id>` and `/game/export/<id>` are accepted: `/game/<id>` is the one that Lichess writes in the Site tag of its games. A `/white` or `/black` at the end of the address is ignored, the side of the player never being taken from it: it comes from your usernames, or from your answer.
 
 Another host, or another page of the site (study, analysis, puzzles), is refused without sending anything to Lichess. Some sections of the site have a name of eight letters, the form of an identifier: `analysis`, `training`, `timeline` or `bookmark` for example. They are refused too, from a list that the routes of the site completed in November 2026.
 
@@ -181,11 +181,11 @@ Refused in the same way:
 - a line that starts with a bracket without being a well-formed tag, alone on its line, before the moves of its game: python-chess would skip it, together with what it carries, or would play the moves that its brackets hold
 - a null move played in check, after a mate for example: the positions that follow are illegal, and Stockfish died on them without saying why
 
-A Lichess game is downloaded from `https://lichess.org/game/export/<identifier>`, which requires no token.
+A Lichess game is downloaded from `https://lichess.org/game/export/<identifier>`, which requires no token. On an HTTP 429, the message adds the advice to wait a minute, which Lichess documents as usually enough: the export is a single request, and the script does not try it again, unlike the explorer (section 8).
 
 The check of the notation comes before the reading by python-chess, which, for its part, would refuse nothing: it silently skips the characters it does not know. Allowed outside the comments: the tags, alone on their line and before the moves of their game, the move numbers, the moves in English notation, the null move `--`, the NAGs, the annotation signs, the parentheses of variations and the result.
 
-An illegal move stops the script too. python-chess, at that point, would stop reading without raising an error, and the game would be analyzed truncated. The refusal names the move, once: python-chess no longer writes it on its own beforehand.
+An illegal move stops the script too. python-chess, at that point, would stop reading without raising an error, and the game would be analyzed truncated. The refusal names the move, once: python-chess no longer writes it on its own beforehand. It quotes the first five errors, each one cut at 300 characters, and counts the others: "(and 1996 more)". python-chess records one error per illegal move, variations included, and each one carries a FEN: a PGN of 30 KB with two thousand illegal variations gave a message of 168,000 characters. The two bounds are `ERREURS_CITEES` and `ERREUR_LONGUEUR_MAX`.
 
 ## 5. Startup questions and terminal
 
@@ -913,6 +913,7 @@ Every text file is written by `ecrire_texte()`, under a temporary name, `.<name>
 | `CLEFS_COLLECTE` | for each option, its key in `collection.json`: the dest of argparse stay French in the code, the archive is in English |
 | `PROMPT_CONDITIONS`, `PROMPT_VALEURS` | the conditions and the values that a template may use (section 12), computed in `main()` |
 | `REGLAGES_CLEFS` | the keys of `settings.ini`, with their comments |
+| `ERREURS_CITEES`, `ERREUR_LONGUEUR_MAX` | how many errors of python-chess the refusal of a PGN quotes, and the length of each one: 5 and 300 |
 | `SEUIL_IMPRECISION`, `SEUIL_ERREUR`, `SEUIL_GAFFE` | the losses, in centipawns, from which a move is an inaccuracy, a mistake or a blunder: 50, 100 and 300 |
 | `EXEMPLES` | the examples at the end of `--help` |
 

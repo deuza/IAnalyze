@@ -153,7 +153,7 @@ Les lancements sur pseudo-terminal passent par un pilote qui les arrête au bout
 | T51 | Mats | mat manqué et mat concédé notés `mate` et `blunder`, mat compté après le coup, légende de la synthèse ; un écart négatif au-delà de 10000, un mat trouvé par le coup joué, porte `mate` lui aussi |
 | T52 | Coup nul | le coup `--` garde sa ligne au tableau, sans évaluation inventée, et le prompt court l'explique ; un coup nul joué en échec, après un échec ou après un mat, est refusé avant le lancement du moteur |
 | T53 | Interruption | une interruption pendant l'archivage, ou une écriture qui échoue, garde le dossier de travail et ne laisse pas d'archive tronquée |
-| T54 | Fausses adresses | une URL qui n'est pas une partie est refusée sans rien envoyer, les identifiants sont extraits des vraies ; les rubriques du site de huit lettres, dont `timeline` et `bookmark`, ne sont pas des identifiants |
+| T54 | Fausses adresses | une URL qui n'est pas une partie est refusée sans rien envoyer, les identifiants sont extraits des vraies, `/game/<id>` et `/game/<id>/white` compris, tandis que `/game/analysis` est refusée ; les rubriques du site de huit lettres, dont `timeline` et `bookmark`, ne sont pas des identifiants |
 | T55 | Options du moteur | une valeur hors des bornes est refusée avec ses bornes, `--stockfish` admet un tilde ou un nom cherché dans le PATH |
 | T56 | Coup nul, explorateur | l'interrogation s'arrête au coup nul, sur un explorateur simulé |
 | T57 | Premier lancement | après la confirmation du nom nouveau, les réglages sont demandés une fois, puis enregistrés ; une balise vide est complétée par le pseudo, et la cadence habituelle est proposée |
@@ -198,6 +198,9 @@ Les lancements sur pseudo-terminal passent par un pilote qui les arrête au bout
 | T96 | Erreurs | variante, PGN vide, partie sans coup, sans source, valeurs sous 1, `--usernames` vide, moteur non exécutable, moteur UCI sans Hash : refusés sans dossier ; `--pv-length` borne la section 3a ; une archive déjà là n'est pas écrasée ; cent noms pris dans la même seconde arrêtent le lancement. "Cannot write in" n'est pas testé : root écrit partout |
 | T97 | Ctrl-C | interrompu pendant que le moteur évalue : "Interrupted.", code de retour 130, pas d'archive ; une minuterie tue le script si l'interruption ne l'arrête pas |
 | T98 | Erreur inattendue | sur une copie à faute injectée : une ligne et le conseil sans `--debug`, la trace entière avec, le jeton expurgé dans les deux cas |
+| T99 | Export, HTTP 429 | sur un serveur simulé : l'export refusé par un 429 ajoute le conseil d'attendre une minute, un 404 garde son message simple |
+| T100 | PGN à nombreuses erreurs | un PGN de deux mille variantes illégales est refusé par un message court : les cinq premières erreurs citées, chacune bornée, les autres comptées ; une erreur seule garde son message, une longue est coupée |
+| T101 | Conditions des modèles | les conditions du script qu'aucun modèle du dépôt n'emploie sont exactement les trois que la documentation garde pour les modèles personnels, `STOCKFISH`, `MASTERS_DATABASE` et `RATING_DECLARED` ; aucun modèle ne nomme une condition que le script ne connaît pas |
 | M1 | Collecte, noms | nom de PGN accentué, chemin de sortie avec espace et accent |
 | M2 | Collecte complète | l'italienne analysée en entier, moteur seul, sans processus du moteur laissé derrière, trouvé par son nom même au-delà des 15 caractères que garde Linux, ou par le nom du lien par lequel T55 le lance |
 

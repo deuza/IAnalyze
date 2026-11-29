@@ -151,7 +151,7 @@ The runs on a pseudo-terminal go through a driver that stops them after 300 seco
 | T51 | Mates | missed mate and conceded mate marked `mate` and `blunder`, mate counted after the move, legend of the summary; a negative loss beyond 10000, a mate found by the move played, reads `mate` too |
 | T52 | Null move | the `--` move keeps its line in the table, without an invented evaluation, and the short prompt explains it; a null move played in check, after a check or after a mate, is refused before the engine starts |
 | T53 | Interruption | an interruption during the archiving, or a write that fails, keeps the working folder and leaves no truncated archive |
-| T54 | False addresses | a URL that is not a game is refused without anything sent, the identifiers are extracted from the real ones; the sections of the site of eight letters, `timeline` and `bookmark` among them, are not identifiers |
+| T54 | False addresses | a URL that is not a game is refused without anything sent, the identifiers are extracted from the real ones, `/game/<id>` and `/game/<id>/white` included, while `/game/analysis` is refused; the sections of the site of eight letters, `timeline` and `bookmark` among them, are not identifiers |
 | T55 | Engine options | a value outside the bounds is refused with its bounds, `--stockfish` accepts a tilde or a name looked up in the PATH |
 | T56 | Null move, explorer | the querying stops at the null move, on a simulated explorer |
 | T57 | First run | after the confirmation of the new name, the settings are asked once, then saved; an empty tag is filled in with the username, and the usual time control is suggested |
@@ -196,6 +196,9 @@ The runs on a pseudo-terminal go through a driver that stops them after 300 seco
 | T96 | Errors | variant, empty PGN, game without a move, no source, values below 1, empty `--usernames`, engine not executable, UCI engine without Hash: refused without a folder; `--pv-length` bounds section 3a; an archive already there is not overwritten; a hundred names taken in the same second stop the run. "Cannot write in" is not tested: root writes everywhere |
 | T97 | Ctrl-C | interrupted while the engine evaluates: "Interrupted.", exit code 130, no archive; a timer kills the script if the interruption does not end it |
 | T98 | Unexpected error | on a copy with an injected fault: one line and the advice without `--debug`, the whole traceback with it, the token redacted in both cases |
+| T99 | Export, HTTP 429 | on a simulated server: the export refused with a 429 adds the advice to wait a minute, a 404 keeps its plain message |
+| T100 | PGN with many errors | a PGN with two thousand illegal variations is refused with a short message: the first five errors quoted, each one bounded, the others counted; a single error keeps its message, a long one is cut |
+| T101 | Template conditions | the conditions of the script that no template of the repository uses are exactly the three that the documentation keeps for personal templates, `STOCKFISH`, `MASTERS_DATABASE` and `RATING_DECLARED`; no template names a condition the script does not know |
 | M1 | Collection, names | accented PGN name, output path with a space and an accent |
 | M2 | Full collection | the Italian analyzed whole, engine only, without an engine process left behind, found by its name even beyond the 15 characters that Linux keeps, or by the name of the link through which T55 starts it |
 

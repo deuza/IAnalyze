@@ -1538,6 +1538,7 @@ egal "T50 no working folder created" 0 \
 titre "T54: URLs that are not games"
 for url in https://lichess.org/analysis/standard \
            https://lichess.org/study/abcdefgh/ijklmnop \
+           https://lichess.org/game/analysis \
            https://example.com/abcdefgh; do
     lancer "$url" --no-explorer --depth 1
     egal "T54 $url, exit code" 1 "$RC"
@@ -1555,16 +1556,160 @@ for u in ("https://lichess.org/AbCd1234/black",
           "https://www.lichess.org/AbCd1234efGh#12",
           "https://lichess.org/embed/game/AbCd1234",
           "https://lichess.org/game/export/AbCd1234",
+          # The form that Lichess writes in the Site tag of its games,
+          # alone and followed by the side, and its look-alikes.
+          "https://lichess.org/game/AbCd1234",
+          "https://lichess.org/game/AbCd1234/white",
           "AbCd1234", "https://lichess.org/practice", "analysis",
           # Four sections of eight letters, found in the routes of the
           # site: they were requested from Lichess as games.
           "https://lichess.org/timeline",
-          "https://lichess.org/bookmark/AbCd1234", "password", "markdown"):
+          "https://lichess.org/bookmark/AbCd1234", "password", "markdown",
+          "https://lichess.org/game/analysis", "https://lichess.org/game",
+          "https://lichess.org/game/export"):
     print(cp.extraire_id(u))
 EOF
-printf 'AbCd1234\nAbCd1234\nAbCd1234\nAbCd1234\nAbCd1234\nNone\nNone\nNone\nNone\nNone\nNone\n' > attendu-t54
+printf 'AbCd1234\nAbCd1234\nAbCd1234\nAbCd1234\nAbCd1234\nAbCd1234\nAbCd1234\nNone\nNone\nNone\nNone\nNone\nNone\nNone\nNone\nNone\n' > attendu-t54
 verifier "T54 identifiers extracted" cmp -s attendu-t54 sortie-t54
 joindre sortie-t54
+
+titre "T99: export of a game refused with HTTP 429, simulated server"
+# A local server stands in for lichess.org/game/export. On a 429, the
+# message adds what Lichess documents: wait a minute. Any other error
+# keeps its plain form.
+SCRIPT="$SCRIPT" no_proxy='*' NO_PROXY='*' "$PYVENV" - > sortie-t99 2> journal-t99 <<'EOF'
+import http.server
+import importlib.util
+import os
+import threading
+
+spec = importlib.util.spec_from_file_location("cp", os.environ["SCRIPT"])
+cp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cp)
+
+
+class Limite(http.server.BaseHTTPRequestHandler):
+    code = 429
+
+    def do_GET(self):
+        self.send_response(Limite.code)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def log_message(self, *args):
+        pass
+
+
+serveur = http.server.HTTPServer(("127.0.0.1", 0), Limite)
+threading.Thread(target=serveur.serve_forever, daemon=True).start()
+cp.EXPORT_URL = "http://127.0.0.1:%d/game/export/{id}" % serveur.server_port
+for code in (429, 404):
+    Limite.code = code
+    try:
+        cp.telecharger_pgn("AbCd1234", 5)
+    except SystemExit as fin:
+        print(code, fin)
+EOF
+cat > attendu-t99 <<'EOF'
+429 PGN export: HTTP 429 for the game AbCd1234. Lichess is limiting the requests: wait a minute, then run the script again.
+404 PGN export: HTTP 404 for the game AbCd1234.
+EOF
+verifier "T99 429 with its advice, 404 unchanged" cmp -s attendu-t99 sortie-t99
+joindre sortie-t99
+
+titre "T100: refusal of a PGN with many errors, message bounded"
+# python-chess records one error per illegal move, variations included.
+# The refusal quotes the first ones and counts the others: a PGN of 30 KB
+# with two thousand illegal variations gave a message of 168,000
+# characters.
+SCRIPT="$SCRIPT" "$PYVENV" - > sortie-t100 2> journal-t100 <<'EOF'
+import importlib.util
+import io
+import os
+
+import chess.pgn
+
+spec = importlib.util.spec_from_file_location("cp", os.environ["SCRIPT"])
+cp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cp)
+TETE = '[Event "t"]\n[Site "?"]\n[White "a"]\n[Black "b"]\n[Result "*"]\n\n'
+
+
+def refus(texte):
+    try:
+        cp.charger_partie(texte)
+    except SystemExit as fin:
+        return str(fin)
+    return ""
+
+
+beaucoup = TETE + "1.e4 e5 " + " ".join(["(1...c5 2.Ra5)"] * 2000) + " *\n"
+total = len(chess.pgn.read_game(io.StringIO(beaucoup)).errors)
+message = refus(beaucoup)
+print(message.startswith("Corrupt PGN, illegal or malformed move: "))
+print(message.count("illegal san"))
+print(message.endswith(" (and %d more)" % (total - cp.ERREURS_CITEES)))
+print(total > 1000, len(message) < 1500)
+# One single error: the form of the message is the one it always had.
+print(refus(TETE + "1.e4 e5 2.Ra5 *\n"))
+# An error longer than the bound is cut.
+cp.ERREUR_LONGUEUR_MAX = 40
+court = refus(TETE + "1.e4 e5 2.Ra5 *\n")
+print(court.endswith("..."), len(court.split(": ", 1)[1]))
+EOF
+cat > attendu-t100 <<'EOF'
+True
+5
+True
+True True
+Corrupt PGN, illegal or malformed move: illegal san: 'Ra5' in rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2
+True 40
+EOF
+verifier "T100 five errors quoted, the others counted, one error unchanged" \
+    cmp -s attendu-t100 sortie-t100
+joindre sortie-t100
+joindre journal-t100 5
+
+titre "T101: conditions of the prompt templates"
+# Every condition the script offers is either used by a template of the
+# repository, or kept on purpose for the personal templates and named as
+# such in docs/TECHNICAL.md. A new condition that no template uses, and
+# that the documentation does not name, fails here instead of coming
+# back unnoticed. The other way round, a template that names an unknown
+# condition is refused by the script at once.
+SCRIPT="$SCRIPT" DEPOT="$DEPOT" "$PYVENV" - > sortie-t101 2> journal-t101 <<'EOF'
+import importlib.util
+import os
+import re
+
+spec = importlib.util.spec_from_file_location("cp", os.environ["SCRIPT"])
+cp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cp)
+depot = os.environ["DEPOT"]
+employees = set()
+for nom in ("prompt-template.txt", "prompt-only-template.txt"):
+    with open(os.path.join(depot, nom), encoding="utf-8") as f:
+        for ligne in f:
+            m = re.match(r"\s*#!\s+if(?:\s+not)?\s+([A-Z_]+)\s*$", ligne)
+            if m:
+                employees.add(m.group(1))
+declarees = set(cp.PROMPT_CONDITIONS)
+libres = sorted(declarees - employees)
+print(libres)
+print(sorted(employees - declarees))
+with open(os.path.join(depot, "docs", "TECHNICAL.md"), encoding="utf-8") as f:
+    doc = f.read()
+print([nom for nom in libres if "`%s`" % nom not in doc])
+EOF
+cat > attendu-t101 <<'EOF'
+['MASTERS_DATABASE', 'RATING_DECLARED', 'STOCKFISH']
+[]
+[]
+EOF
+verifier "T101 conditions: unused ones are the three of the documentation" \
+    cmp -s attendu-t101 sortie-t101
+joindre sortie-t101
+joindre journal-t101 5
 
 # --- Null move and explorer -------------------------------------------------
 

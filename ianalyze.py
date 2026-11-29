@@ -1089,7 +1089,7 @@ def lire_jeton(chemin: str) -> str:
     try:
         mode = p.stat().st_mode
         brut = p.read_bytes()
-    except (OSError, UnicodeDecodeError) as err:
+    except OSError as err:
         raise SystemExit("Cannot read the token in %s: %s" % (p, err)) from err
 
     # Same decoding as for the PGN: a file saved by a Windows editor, with a
@@ -1139,8 +1139,14 @@ RUBRIQUES_LICHESS = ("analysis", "training", "practice", "streamer",
                      "timeline", "bookmark", "password", "markdown")
 
 #: Path prefixes accepted before the identifier, besides the direct form
-#: /<identifier>: the embedded game and the PGN export.
-PREFIXES_PARTIE = (("embed", "game"), ("embed",), ("game", "export"))
+#: /<identifier>: the embedded game, the PGN export and /game/<identifier>,
+#: the form that Lichess writes in the Site tag of its games. The order
+#: matters, as the first prefix that matches is the one removed: the long
+#: forms come before the short ones, ("game", "export") before ("game",)
+#: and ("embed", "game") before ("embed",). Otherwise "export", or "game",
+#: would be taken for the place of the identifier, and the address refused.
+PREFIXES_PARTIE = (("embed", "game"), ("embed",), ("game", "export"),
+                   ("game",))
 
 
 def extraire_id(source: str) -> str | None:
@@ -1153,10 +1159,10 @@ def extraire_id(source: str) -> str | None:
     alone or in the URL, must be exactly 8 or 12 alphanumeric characters.
 
     A URL must point to lichess.org and carry the identifier at the start
-    of the path, or after /embed/game/, /embed/ or /game/export/. Any other
-    host, any other page of the site (study, analysis, puzzles) and the
-    sections of RUBRIQUES_LICHESS give None: nothing is then requested
-    from Lichess.
+    of the path, or after /embed/game/, /embed/, /game/export/ or /game/.
+    Any other host, any other page of the site (study, analysis, puzzles)
+    and the sections of RUBRIQUES_LICHESS give None: nothing is then
+    requested from Lichess.
     """
     source = source.strip()
     if source.lower().startswith(("http://", "https://")):
@@ -1208,8 +1214,15 @@ def telecharger_pgn(identifiant: str, delai: int) -> str:
                 journal("Warning, downloaded PGN: %s." % remarque)
             return texte
     except urllib.error.HTTPError as err:
-        raise SystemExit("PGN export: HTTP %d for the game %s."
-                         % (err.code, identifiant)) from err
+        message = ("PGN export: HTTP %d for the game %s."
+                   % (err.code, identifiant))
+        if err.code == 429:
+            # Lichess documents that waiting one minute is usually
+            # enough. The export is a single request, tried once: the
+            # player is told what to do instead.
+            message += (" Lichess is limiting the requests: wait a minute, "
+                        "then run the script again.")
+        raise SystemExit(message) from err
     except (OSError, http.client.HTTPException) as err:
         # URLError is a subclass of OSError: this block covers a failed DNS
         # resolution as well as a timeout or a dropped connection.
@@ -1365,6 +1378,15 @@ def resultat_orphelin(partie: chess.pgn.Game) -> bool:
                for cle, valeur in partie.headers.items() if cle != "Result")
 
 
+#: Errors of python-chess quoted in the refusal of a PGN, and the length
+#: of each one. python-chess records one error per illegal move, variations
+#: included, and each one carries a FEN: a PGN of 30 KB with two thousand
+#: illegal variations gave a refusal of 168,000 characters. The first
+#: errors say what is wrong, the count says how much is left.
+ERREURS_CITEES = 5
+ERREUR_LONGUEUR_MAX = 300
+
+
 def charger_partie(texte_pgn: str) -> chess.pgn.Game:
     """
     Parses the PGN and returns the game it contains, which must be alone.
@@ -1385,9 +1407,18 @@ def charger_partie(texte_pgn: str) -> chess.pgn.Game:
     if partie is None:
         raise SystemExit("Unreadable or empty PGN.")
     if partie.errors:
-        raise SystemExit("Corrupt PGN, illegal or malformed move: %s"
-                         % "; ".join(nettoyer_valeur(str(e))
-                                     for e in partie.errors))
+        citees = []
+        for erreur in partie.errors[:ERREURS_CITEES]:
+            texte = nettoyer_valeur(str(erreur))
+            if len(texte) > ERREUR_LONGUEUR_MAX:
+                texte = texte[:ERREUR_LONGUEUR_MAX - 3] + "..."
+            citees.append(texte)
+        message = ("Corrupt PGN, illegal or malformed move: %s"
+                   % "; ".join(citees))
+        autres = len(partie.errors) - len(citees)
+        if autres > 0:
+            message += " (and %d more)" % autres
+        raise SystemExit(message)
     if not list(partie.mainline_moves()):
         raise SystemExit("PGN without a single move in the main line.")
     # IAnalyze analyzes a whole game, from the first move to the last: the

@@ -159,7 +159,7 @@ SOURCE désigne la partie de trois façons : un fichier PGN, l'adresse d'une par
 
 **Une URL** doit viser lichess.org et porter l'identifiant en tête de chemin.
 
-L'identifiant est la suite de 8 caractères qui suit `lichess.org/` dans l'adresse de la partie. Les formes `/<id>/black`, `/embed/game/<id>`, `/embed/<id>` et `/game/export/<id>` sont acceptées.
+L'identifiant est la suite de 8 caractères qui suit `lichess.org/` dans l'adresse de la partie. Les formes `/<id>/black`, `/game/<id>`, `/embed/game/<id>`, `/embed/<id>` et `/game/export/<id>` sont acceptées : `/game/<id>` est celle que Lichess écrit dans la balise Site de ses parties. Un `/white` ou un `/black` en fin d'adresse est ignoré, le camp du joueur n'en étant jamais tiré : il vient de vos pseudos, ou de votre réponse.
 
 Un autre hôte, ou une autre page du site (étude, analyse, exercices), est refusé sans rien envoyer à Lichess. Certaines rubriques du site ont un nom de huit lettres, la forme d'un identifiant : `analysis`, `training`, `timeline` ou `bookmark` par exemple. Elles sont refusées elles aussi, d'après une liste que les routes du site ont complétée en novembre 2026.
 
@@ -183,11 +183,11 @@ Sont refusés de la même façon :
 - une ligne qui commence par un crochet sans être une balise bien formée, seule sur sa ligne, avant les coups de sa partie : python-chess la sauterait, avec ce qu'elle porte, ou jouerait les coups que ses crochets contiennent
 - un coup nul joué en échec, après un mat par exemple : les positions qui suivent sont illégales, et Stockfish y mourait sans dire pourquoi
 
-Une partie de Lichess est téléchargée depuis `https://lichess.org/game/export/<identifier>`, qui ne demande pas de jeton.
+Une partie de Lichess est téléchargée depuis `https://lichess.org/game/export/<identifier>`, qui ne demande pas de jeton. Sur un HTTP 429, le message ajoute le conseil d'attendre une minute, ce que Lichess documente comme suffisant le plus souvent : l'export est une requête unique, et le script ne la retente pas, contrairement à l'explorateur (section 8).
 
 Le contrôle de la notation passe avant la lecture par python-chess, qui, lui, ne refuserait rien : il saute sans rien dire les caractères qu'il ne connaît pas. Sont admis hors des commentaires : les balises, seules sur leur ligne et avant les coups de leur partie, les numéros de coup, les coups en notation anglaise, le coup nul `--`, les NAG, les signes d'appréciation, les parenthèses de variante et le résultat.
 
-Un coup illégal arrête lui aussi le script. python-chess, à cet endroit, cesserait de lire sans lever d'erreur, et la partie serait analysée tronquée. Le refus nomme le coup, une seule fois : python-chess ne l'écrit plus de lui-même avant.
+Un coup illégal arrête lui aussi le script. python-chess, à cet endroit, cesserait de lire sans lever d'erreur, et la partie serait analysée tronquée. Le refus nomme le coup, une seule fois : python-chess ne l'écrit plus de lui-même avant. Il cite les cinq premières erreurs, chacune coupée à 300 caractères, et compte les autres : "(and 1996 more)". python-chess note une erreur par coup illégal, variantes comprises, et chacune porte une FEN : un PGN de 30 Ko avec deux mille variantes illégales donnait un message de 168 000 caractères. Les deux bornes sont `ERREURS_CITEES` et `ERREUR_LONGUEUR_MAX`.
 
 ## 5. Questions de démarrage et terminal
 
@@ -915,6 +915,7 @@ Chaque fichier texte est écrit par `ecrire_texte()`, sous un nom provisoire, `.
 | `CLEFS_COLLECTE` | pour chaque option, sa clef dans `collection.json` : les dest d'argparse restent en français dans le code, l'archive est en anglais |
 | `PROMPT_CONDITIONS`, `PROMPT_VALEURS` | les conditions et les valeurs qu'un modèle peut employer (section 12), calculées dans `main()` |
 | `REGLAGES_CLEFS` | les clefs de `settings.ini`, avec leurs commentaires |
+| `ERREURS_CITEES`, `ERREUR_LONGUEUR_MAX` | combien d'erreurs de python-chess le refus d'un PGN cite, et la longueur de chacune : 5 et 300 |
 | `SEUIL_IMPRECISION`, `SEUIL_ERREUR`, `SEUIL_GAFFE` | les écarts, en centipions, à partir desquels un coup est une imprécision, une erreur ou une gaffe : 50, 100 et 300 |
 | `EXEMPLES` | les exemples de la fin de `--help` |
 

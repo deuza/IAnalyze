@@ -7,6 +7,34 @@ and the project applies [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Tests T99 (the export of a game refused with HTTP 429, on a simulated
+  server), T100 (the refusal of a PGN with many errors) and T101 (the
+  conditions of the prompt templates). T54 now covers the `/game/`
+  addresses.
+
+### Changed
+
+- The message of an export of a game refused with HTTP 429 adds the
+  advice to wait a minute, as Lichess documents it. The export is still
+  a single request, without a second try.
+- The reading of the token no longer catches `UnicodeDecodeError`, which
+  neither `stat()` nor `read_bytes()` can raise. Nothing changes for the
+  player.
+
+### Fixed
+
+- The address `https://lichess.org/game/<identifier>`, the form that
+  Lichess writes in the Site tag of its games, was refused as an unknown
+  address. It is accepted, followed or not by `/white` or `/black`, which
+  is ignored.
+- The refusal of a PGN with many illegal moves quoted every error of
+  python-chess, one per illegal move, variations included: a PGN of
+  30 KB with two thousand illegal variations gave a message of 168,000
+  characters. The first five errors are quoted, each one cut at 300
+  characters, and the others are counted.
+
 ## [5.0.1] - 2026-11-28
 
 ### Added
