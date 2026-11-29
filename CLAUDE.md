@@ -50,7 +50,8 @@ version française en .fr.md), CHANGELOG.md.
 - On travaille sur la branche dev. Ni push ni merge sans demande.
 - Ne commite ni ne pousse rien. Chaque lot est livré en patch (git diff,
   appliqué par "git apply --index"), avec un brouillon du message de
-  commit : en français, sans ligne Co-Authored-By. Un sujet par commit
+  commit : en anglais, comme tout l'historique depuis sa réécriture du
+  29 novembre 2026, sans ligne Co-Authored-By. Un sujet par commit
   par défaut ; l'utilisateur préfère un lot unique quand les sujets
   sont nombreux et liés, pour ne pas noyer l'historique : le CHANGELOG
   en garde le détail, et le message les regroupe par thème.
@@ -81,7 +82,7 @@ version française en .fr.md), CHANGELOG.md.
   ses références de liens) ; la suite --network relancée sur chaque
   machine d'essai, et le tableau des machines de docs/TESTS.md mis à
   jour, dans les deux langues ; sur main, la fusion de dev, intitulée
-  "IAnalyze X.Y.Z", puis "Fusion de la branche dev." et un résumé ;
+  "IAnalyze X.Y.Z", puis "Merge of the dev branch." et un résumé ;
   une étiquette vX.Y.Z annotée et signée (git tag -s) ; une release
   GitHub du même nom. Claude en rédige les messages et les notes.
 - Un seul bump par fusion dans main, jamais par fournée de travail sur
