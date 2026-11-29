@@ -75,8 +75,8 @@ Le shell était dash sous Linux, le `/bin/sh` du système sous macOS. Dans le co
 
 | Passage | Réussi le (UTC) | Réussis | Échecs | Sautés |
 |---|---|---|---|---|
-| hors réseau | 29 novembre 2026, 16 h 53 | 774 | 0 | 0 |
-| `--network`, avec T24 | 29 novembre 2026, 21 h 14 | 862 | 0 | 0 |
+| hors réseau | 29 novembre 2026, 22 h 59 | 778 | 0 | 0 |
+| `--network`, avec T24 | 29 novembre 2026, 23 h 06 | 866 | 0 | 0 |
 
 L'heure est celle de la fin du passage, l'heure du fichier du rapport. Ce tableau suit chaque changement du code, des modèles ou des tests : un changement de la seule documentation ne relance pas la suite. Le tableau des machines suit chaque version.
 
